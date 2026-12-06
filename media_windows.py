@@ -1,6 +1,7 @@
 """Windows SMTC (media info & playback control) + WASAPI per-app volume for Yandex Music."""
 
 import asyncio
+from datetime import datetime, timezone
 import base64
 import threading
 from typing import Any, Dict, Optional
@@ -138,8 +139,18 @@ class WindowsMediaController:
         position = 0
         duration = 0
         if timeline:
-            position = max(0, int(timeline.position.total_seconds()))
+            base_pos = timeline.position.total_seconds()
             duration = max(0, int(timeline.end_time.total_seconds()))
+            if is_playing and getattr(timeline, "last_updated_time", None):
+                try:
+                    last_upd = timeline.last_updated_time
+                    now_utc = datetime.now(timezone.utc)
+                    elapsed = (now_utc - last_upd).total_seconds()
+                    if 0 <= elapsed < 36000:
+                        base_pos += elapsed
+                except Exception:
+                    pass
+            position = max(0, min(duration if duration > 0 else 10**9, int(base_pos)))
 
         cache_key = f"{artist}::{title}"
         cover = await self._read_thumbnail_b64(props.thumbnail, cache_key)
