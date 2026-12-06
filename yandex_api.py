@@ -1,6 +1,6 @@
 """Secure Yandex Music token storage (Windows Credential Manager) and Like/Dislike API."""
 
-from typing import Optional, Set, Tuple
+from typing import Dict, Optional, Set, Tuple
 
 try:
     import keyring
@@ -23,8 +23,7 @@ class YandexMusicService:
     def __init__(self) -> None:
         self._client: Optional["Client"] = None
         self._liked_ids: Set[str] = set()
-        self._last_lookup_key: Optional[str] = None
-        self._last_track_id: Optional[str] = None
+        self._track_cache: Dict[str, Optional[str]] = {}
         self.init_from_keyring()
 
     def get_saved_token(self) -> Optional[str]:
@@ -44,16 +43,18 @@ class YandexMusicService:
         try:
             client = Client(token).init()
             self._client = client
+            self._track_cache.clear()
             self._refresh_likes()
             if HAS_KEYRING:
                 keyring.set_password(KEYRING_SERVICE, KEYRING_USER, token)
-            return True, "Токен сохранён в Диспетчер учётных данных Windows"
+            return True, "Токен сохранён в Windows"
         except Exception as exc:
             return False, f"Ошибка авторизации: {exc}"
 
     def clear_token(self) -> None:
         self._client = None
         self._liked_ids.clear()
+        self._track_cache.clear()
         if HAS_KEYRING:
             try:
                 keyring.delete_password(KEYRING_SERVICE, KEYRING_USER)
@@ -90,19 +91,18 @@ class YandexMusicService:
         if not self._client or not title:
             return None
         key = f"{artist}::{title}"
-        if key == self._last_lookup_key and self._last_track_id:
-            return self._last_track_id
+        if key in self._track_cache:
+            return self._track_cache[key]
+        track_id = None
         try:
             query = f"{artist} {title}".strip()
             search = self._client.search(query, type_="track")
             if search and search.tracks and search.tracks.results:
                 track_id = str(search.tracks.results[0].id)
-                self._last_lookup_key = key
-                self._last_track_id = track_id
-                return track_id
         except Exception:
-            pass
-        return None
+            track_id = None
+        self._track_cache[key] = track_id
+        return track_id
 
     def get_track_context(self, title: str, artist: str) -> Tuple[bool, str]:
         """Returns (is_liked, source_label)."""
@@ -116,9 +116,8 @@ class YandexMusicService:
         return liked, source
 
     def toggle_like(self, title: str, artist: str) -> Tuple[bool, bool, str]:
-        """Returns (ok, new_liked_state, message)."""
         if not self._client:
-            return False, False, "Добавьте токен через правый клик → Авторизация"
+            return False, False, "Добавьте токен: правый клик → Токен"
         track_id = self.resolve_track_id(title, artist)
         if not track_id:
             return False, False, "Трек не найден в каталоге"
@@ -136,7 +135,7 @@ class YandexMusicService:
 
     def dislike(self, title: str, artist: str) -> Tuple[bool, str]:
         if not self._client:
-            return False, "Добавьте токен через правый клик → Авторизация"
+            return False, "Добавьте токен: правый клик → Токен"
         track_id = self.resolve_track_id(title, artist)
         if not track_id:
             return False, "Трек не найден в каталоге"
