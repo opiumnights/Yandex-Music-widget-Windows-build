@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Яндекс Музыка Виджет</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --accent-1: #c084fc;
+      --accent-2: #f472b6;
+      --accent-3: #fb923c;
+      --glow-rgba: rgba(192, 132, 252, 0.36);
+      --card-bg: rgba(11, 16, 23, 0.9);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: 'Manrope', 'Segoe UI', sans-serif;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    @keyframes floatGradient {
+      0%   { background-position: 0% 50%; }
+      50%  { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    @keyframes auraFloat {
+      0%   { transform: translate(-5px, -3px) scale(1); background-position: 0% 50%; }
+      50%  { transform: translate(5px, 4px) scale(1.03); background-position: 100% 50%; }
+      100% { transform: translate(-5px, -3px) scale(1); background-position: 0% 50%; }
+    }
+
+    .widget-shell {
+      position: relative;
+      width: 432px;
+      border-radius: 20px;
+      padding: 1.5px;
+      background: linear-gradient(125deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
+      background-size: 300% 300%;
+      animation: floatGradient 8s ease infinite;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+      z-index: 10;
+    }
+
+    .widget-shell::before {
+      content: "";
+      position: absolute;
+      inset: -14px;
+      border-radius: 30px;
+      background: linear-gradient(125deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
+      background-size: 300% 300%;
+      filter: blur(20px);
+      opacity: 0.28;
+      -webkit-mask-image: radial-gradient(ellipse at center, rgba(0,0,0,1) 45%, rgba(0,0,0,0) 82%);
+      mask-image: radial-gradient(ellipse at center, rgba(0,0,0,1) 45%, rgba(0,0,0,0) 82%);
+      z-index: -1;
+      pointer-events: none;
+      animation: auraFloat 9s ease-in-out infinite;
+      transition: opacity 0.35s ease;
+    }
+
+    .widget-shell:hover::before {
+      opacity: 0.42;
+    }
+
+    .widget-inner {
+      position: relative;
+      background: var(--card-bg);
+      backdrop-filter: blur(22px);
+      border-radius: 18.5px;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .widget-noise {
+      position: absolute;
+      inset: 0;
+      opacity: 0.04;
+      pointer-events: none;
+      background-image: radial-gradient(#ffffff 0.6px, transparent 0.6px);
+      background-size: 4px 4px;
+    }
+
+    .widget-ambient {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(125deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
+      background-size: 280% 280%;
+      opacity: 0.14;
+      filter: blur(28px);
+      pointer-events: none;
+      animation: floatGradient 7s ease infinite;
+    }
+
+    .top-row {
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      z-index: 2;
+    }
+
+    .cover-wrap {
+      position: relative;
+      width: 72px;
+      height: 72px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      overflow: hidden;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.55), 0 0 18px -4px var(--glow-rgba);
+      transition: transform 0.2s ease;
+    }
+
+    .cover-wrap:hover {
+      transform: scale(1.04);
+    }
+
+    .cover-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .cover-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0, 0, 0, 0.48);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+
+    .cover-wrap:hover .cover-overlay {
+      opacity: 1;
+    }
+
+    .track-meta {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .wave-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent-1);
+      margin-bottom: 4px;
+    }
+
+    .wave-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--accent-2);
+      box-shadow: 0 0 6px var(--accent-2);
+      animation: pulseDot 3.8s infinite ease-in-out;
+    }
+
+    .wave-dot.paused {
+      animation: none;
+      opacity: 0.35;
+      box-shadow: none;
+    }
+
+    @keyframes pulseDot {
+      0%, 100% { opacity: 0.95; box-shadow: 0 0 5px var(--accent-2); }
+      50% { opacity: 0.78; box-shadow: 0 0 9px var(--accent-2); }
+    }
+
+    .track-title {
+      font-family: 'Plus Jakarta Sans', 'Manrope', sans-serif;
+      font-size: 18px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: #f8fafc;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      letter-spacing: -0.01em;
+      text-shadow: 0 0 16px var(--glow-rgba);
+      cursor: pointer;
+    }
+
+    .track-artist {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .progress-section {
+      position: relative;
+      z-index: 2;
+      margin-top: 14px;
+    }
+
+    .progress-track {
+      position: relative;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.12);
+      cursor: pointer;
+      overflow: visible;
+      transition: background 0.2s ease;
+    }
+
+    .progress-track::before {
+      content: "";
+      position: absolute;
+      inset: -7px 0;
+    }
+
+    .progress-track:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .progress-fill {
+      position: relative;
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
+      background-size: 260% 100%;
+      animation: floatGradient 3.4s linear infinite;
+      box-shadow: 0 0 14px var(--glow-rgba);
+      transition: width 0.25s linear;
+    }
+
+    .progress-fill::after {
+      content: "";
+      position: absolute;
+      right: -2px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 10px 3px var(--accent-2), 0 0 18px 5px var(--glow-rgba);
+    }
+
+    .time-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: rgba(148, 163, 184, 0.8);
+      margin-top: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .controls-row {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      gap: 8px;
+    }
+
+    .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: rgba(255, 255, 255, 0.05);
+      color: #e2e8f0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      padding: 0;
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(255, 255, 255, 0.28);
+      transform: translateY(-1px);
+      color: #ffffff;
+    }
+
+    .play-pill-btn {
+      height: 38px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: linear-gradient(125deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
+      background-size: 250% 250%;
+      animation: floatGradient 6s ease infinite;
+      color: #05070b;
+      font-weight: 600;
+      font-size: 12px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      box-shadow: 0 0 22px -4px var(--glow-rgba);
+      transition: filter 0.2s ease, transform 0.2s ease;
+    }
+
+    .play-pill-btn:hover {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+
+    .icon-btn.liked {
+      color: #fb7185;
+      border-color: rgba(251, 113, 133, 0.55);
+      background: rgba(251, 113, 133, 0.16);
+      box-shadow: 0 0 16px rgba(251, 113, 133, 0.35);
+    }
+
+    .volume-pill {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      cursor: ew-resize;
+    }
+
+    .volume-bar-bg {
+      width: 46px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .volume-bar-fill {
+      height: 100%;
+      width: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
+      background-size: 240% 100%;
+      animation: floatGradient 4.5s linear infinite;
+      transition: width 0.1s ease;
+    }
+
+    .volume-pct {
+      font-size: 11px;
+      font-weight: 600;
+      min-width: 28px;
+      text-align: right;
+      color: #e2e8f0;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .wheel-hud {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: rgba(5, 8, 13, 0.92);
+      border: 1px solid var(--accent-1);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(-6px);
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 15;
+    }
+
+    .wheel-hud.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .context-menu {
+      position: fixed;
+      min-width: 210px;
+      background: rgba(11, 16, 23, 0.96);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 6px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.8);
+      z-index: 100;
+      display: none;
+    }
+
+    .context-menu.open {
+      display: block;
+    }
+
+    .ctx-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: #e2e8f0;
+      font-size: 12px;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .ctx-item:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: #ffffff;
+    }
+
+    .ctx-divider {
+      height: 1px;
+      background: rgba(255, 255, 255, 0.08);
+      margin: 4px 6px;
+    }
+
+    /* Token modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 13, 0.86);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 120;
+    }
+
+    .modal-overlay.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 380px;
+      background: #0b1017;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 14px;
+      padding: 14px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.8);
+    }
+
+    .modal-box h4 {
+      margin: 0 0 6px;
+      font-size: 13.5px;
+    }
+
+    .modal-box p {
+      margin: 0 0 10px;
+      font-size: 11.5px;
+      color: #94a3b8;
+    }
+
+    .modal-box input {
+      width: 100%;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: #ffffff;
+      font-size: 12px;
+      margin-bottom: 10px;
+      user-select: text;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="widget-shell" id="widgetShell">
+    <div class="widget-inner pywebview-drag-region" id="widgetInner">
+      <div class="widget-noise"></div>
+      <div class="widget-ambient"></div>
+      <div class="wheel-hud" id="wheelHud">Громкость: 100%</div>
+
+      <div class="top-row">
+        <div class="cover-wrap" id="coverBtn" title="Пауза / Воспроизведение">
+          <img id="coverImg" alt="Обложка" style="display:none;" />
+          <div class="cover-overlay" id="coverOverlayIcon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="white"><polygon points="7 5 19 12 7 19 7 5"/></svg>
+          </div>
+        </div>
+
+        <div class="track-meta pywebview-drag-region">
+          <div class="wave-badge">
+            <span class="wave-dot paused" id="waveDot"></span>
+            <span id="sourceBadgeText">Яндекс Музыка</span>
+          </div>
+          <div class="track-title" id="trackTitle" title="Двойной клик — скопировать">Ожидание плеера...</div>
+          <div class="track-artist" id="trackArtist">Откройте Яндекс Музыку на ПК</div>
+        </div>
+      </div>
+
+      <div class="progress-section">
+        <div class="progress-track" id="progressTrack">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="time-row">
+          <span id="timeCurrent">0:00</span>
+          <span id="timeTotal">0:00</span>
+        </div>
+      </div>
+
+      <div class="controls-row">
+        <div class="btn-group">
+          <button class="icon-btn" id="prevBtn" title="Предыдущий трек">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+          </button>
+
+          <button class="play-pill-btn" id="playBtn">
+            <span id="playBtnIcon"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></span>
+            <span id="playBtnLabel">Играть</span>
+          </button>
+
+          <button class="icon-btn" id="nextBtn" title="Следующий трек">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+          </button>
+        </div>
+
+        <div class="btn-group">
+          <button class="icon-btn" id="likeBtn" title="Нравится">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+          </button>
+
+          <button class="icon-btn" id="dislikeBtn" title="Не нравится">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+
+          <div class="volume-pill" id="volumePill" title="Крутите колёсико мыши">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+            <div class="volume-bar-bg" id="volumeBarBg">
+              <div class="volume-bar-fill" id="volumeBarFill"></div>
+            </div>
+            <span class="volume-pct" id="volumePct">100%</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="context-menu" id="contextMenu">
+    <button class="ctx-item" id="ctxPin">
+      <span>Поверх всех окон</span>
+      <span id="ctxPinState">Вкл</span>
+    </button>
+    <button class="ctx-item" id="ctxAuth">
+      <span>Токен для лайков...</span>
+    </button>
+    <button class="ctx-item" id="ctxCopy">
+      <span>Копировать название трека</span>
+    </button>
+    <div class="ctx-divider"></div>
+    <button class="ctx-item" id="ctxQuit">
+      <span>Закрыть виджет</span>
+    </button>
+  </div>
+
+  <div class="modal-overlay" id="tokenModal">
+    <div class="modal-box">
+      <h4>Авторизация Яндекс Музыки</h4>
+      <p>Вставьте OAuth-токен для работы лайков и дизлайков. Он сохранится в Диспетчере учётных данных Windows.</p>
+      <input type="password" id="tokenInput" placeholder="y0_AgAAAA..." />
+      <div class="modal-actions">
+        <button class="icon-btn" id="tokenCancel" style="width:auto;padding:0 12px;font-size:12px;">Отмена</button>
+        <button class="play-pill-btn" id="tokenSave" style="height:34px;">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let currentDuration = 0;
+    let currentVolume = 100;
+    let lastCoverSrc = "";
+    let hudTimer = null;
+
+    const coverBtn = document.getElementById("coverBtn");
+    const coverImg = document.getElementById("coverImg");
+    const coverOverlayIcon = document.getElementById("coverOverlayIcon");
+    const waveDot = document.getElementById("waveDot");
+    const sourceBadgeText = document.getElementById("sourceBadgeText");
+    const trackTitle = document.getElementById("trackTitle");
+    const trackArtist = document.getElementById("trackArtist");
+    const progressTrack = document.getElementById("progressTrack");
+    const progressFill = document.getElementById("progressFill");
+    const timeCurrent = document.getElementById("timeCurrent");
+    const timeTotal = document.getElementById("timeTotal");
+    const prevBtn = document.getElementById("prevBtn");
+    const playBtn = document.getElementById("playBtn");
+    const playBtnIcon = document.getElementById("playBtnIcon");
+    const playBtnLabel = document.getElementById("playBtnLabel");
+    const nextBtn = document.getElementById("nextBtn");
+    const likeBtn = document.getElementById("likeBtn");
+    const dislikeBtn = document.getElementById("dislikeBtn");
+    const volumeBarBg = document.getElementById("volumeBarBg");
+    const volumeBarFill = document.getElementById("volumeBarFill");
+    const volumePct = document.getElementById("volumePct");
+    const wheelHud = document.getElementById("wheelHud");
+    const contextMenu = document.getElementById("contextMenu");
+    const ctxPin = document.getElementById("ctxPin");
+    const ctxPinState = document.getElementById("ctxPinState");
+    const ctxAuth = document.getElementById("ctxAuth");
+    const ctxCopy = document.getElementById("ctxCopy");
+    const ctxQuit = document.getElementById("ctxQuit");
+    const tokenModal = document.getElementById("tokenModal");
+    const tokenInput = document.getElementById("tokenInput");
+    const tokenCancel = document.getElementById("tokenCancel");
+    const tokenSave = document.getElementById("tokenSave");
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${m}:${s < 10 ? "0" : ""}${s}`;
+    }
+
+    function showHud(text) {
+      wheelHud.textContent = text;
+      wheelHud.classList.add("visible");
+      clearTimeout(hudTimer);
+      hudTimer = setTimeout(() => wheelHud.classList.remove("visible"), 1300);
+    }
+
+    function extractPaletteFromCover(src) {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = 16;
+          canvas.height = 16;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, 16, 16);
+          const data = ctx.getImageData(0, 0, 16, 16).data;
+          const samples = [];
+          for (let i = 0; i < data.length; i += 16) {
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            if (lum > 45 && lum < 235) {
+              samples.push([Math.min(255, r + 35), Math.min(255, g + 35), Math.min(255, b + 35)]);
+            }
+          }
+          if (samples.length >= 3) {
+            const c1 = samples[0];
+            const c2 = samples[Math.floor(samples.length / 2)];
+            const c3 = samples[samples.length - 1];
+            const root = document.documentElement.style;
+            root.setProperty("--accent-1", `rgb(${c1[0]}, ${c1[1]}, ${c1[2]})`);
+            root.setProperty("--accent-2", `rgb(${c2[0]}, ${c2[1]}, ${c2[2]})`);
+            root.setProperty("--accent-3", `rgb(${c3[0]}, ${c3[1]}, ${c3[2]})`);
+            root.setProperty("--glow-rgba", `rgba(${c2[0]}, ${c2[1]}, ${c2[2]}, 0.38)`);
+          }
+        } catch (_) {}
+      };
+      img.src = src;
+    }
+
+    function applyState(st) {
+      if (!st) return;
+      trackTitle.textContent = st.title || "Яндекс Музыка";
+      trackArtist.textContent = st.artist || "";
+      sourceBadgeText.textContent = st.source || "Яндекс Музыка";
+      currentDuration = st.duration || 0;
+      const pos = st.position || 0;
+      const pct = currentDuration > 0 ? Math.min(100, (pos / currentDuration) * 100) : 0;
+      progressFill.style.width = pct + "%";
+      timeCurrent.textContent = formatTime(pos);
+      timeTotal.textContent = formatTime(currentDuration);
+
+      if (st.cover && st.cover !== lastCoverSrc) {
+        lastCoverSrc = st.cover;
+        coverImg.src = st.cover;
+        coverImg.style.display = "block";
+        extractPaletteFromCover(st.cover);
+      } else if (!st.cover) {
+        coverImg.style.display = "none";
+        lastCoverSrc = "";
+      }
+
+      if (st.is_playing) {
+        waveDot.classList.remove("paused");
+        playBtnLabel.textContent = "Пауза";
+        playBtnIcon.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
+        coverOverlayIcon.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="white"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`;
+      } else {
+        waveDot.classList.add("paused");
+        playBtnLabel.textContent = "Играть";
+        playBtnIcon.innerHTML = `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+        coverOverlayIcon.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="white"><polygon points="7 5 19 12 7 19 7 5"/></svg>`;
+      }
+
+      likeBtn.classList.toggle("liked", Boolean(st.liked));
+      currentVolume = typeof st.volume === "number" ? st.volume : currentVolume;
+      volumeBarFill.style.width = currentVolume + "%";
+      volumePct.textContent = currentVolume + "%";
+      ctxPinState.textContent = st.on_top ? "Вкл" : "Выкл";
+    }
+
+    async function pollState() {
+      if (window.pywebview && window.pywebview.api) {
+        try {
+          const st = await window.pywebview.api.get_state();
+          applyState(st);
+        } catch (_) {}
+      }
+    }
+
+    window.addEventListener("pywebviewready", () => {
+      pollState();
+      setInterval(pollState, 900);
+    });
+
+    playBtn.addEventListener("click", () => window.pywebview?.api.toggle_play().then(pollState));
+    coverBtn.addEventListener("click", () => window.pywebview?.api.toggle_play().then(pollState));
+    nextBtn.addEventListener("click", () => window.pywebview?.api.next_track().then(() => setTimeout(pollState, 250)));
+    prevBtn.addEventListener("click", () => window.pywebview?.api.prev_track().then(() => setTimeout(pollState, 250)));
+
+    likeBtn.addEventListener("click", async () => {
+      const res = await window.pywebview?.api.toggle_like();
+      if (res) {
+        likeBtn.classList.toggle("liked", Boolean(res.liked));
+        showHud(res.message);
+      }
+    });
+
+    dislikeBtn.addEventListener("click", async () => {
+      const res = await window.pywebview?.api.dislike_track();
+      if (res) {
+        showHud(res.message);
+        setTimeout(pollState, 300);
+      }
+    });
+
+    progressTrack.addEventListener("click", (e) => {
+      if (!currentDuration) return;
+      const rect = progressTrack.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      window.pywebview?.api.seek(Math.floor(ratio * currentDuration));
+    });
+
+    volumeBarBg.addEventListener("click", async (e) => {
+      const rect = volumeBarBg.getBoundingClientRect();
+      const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+      currentVolume = Math.round(ratio * 100);
+      volumeBarFill.style.width = currentVolume + "%";
+      volumePct.textContent = currentVolume + "%";
+      await window.pywebview?.api.set_volume(currentVolume);
+      showHud(`Громкость: ${currentVolume}%`);
+    });
+
+    document.getElementById("widgetShell").addEventListener("wheel", async (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 4 : -4;
+      currentVolume = Math.min(100, Math.max(0, currentVolume + delta));
+      volumeBarFill.style.width = currentVolume + "%";
+      volumePct.textContent = currentVolume + "%";
+      await window.pywebview?.api.set_volume(currentVolume);
+      showHud(`Громкость: ${currentVolume}%`);
+    }, { passive: false });
+
+    trackTitle.addEventListener("dblclick", () => {
+      const text = `${trackArtist.textContent} — ${trackTitle.textContent}`;
+      navigator.clipboard?.writeText(text);
+      showHud("Название скопировано");
+    });
+
+    document.getElementById("widgetShell").addEventListener("contextmenu", (e) => {
+      e.preventDefault();
+      contextMenu.style.left = Math.min(window.innerWidth - 220, e.clientX) + "px";
+      contextMenu.style.top = Math.min(window.innerHeight - 150, e.clientY) + "px";
+      contextMenu.classList.add("open");
+    });
+
+    window.addEventListener("click", (e) => {
+      if (!e.target.closest("#contextMenu")) contextMenu.classList.remove("open");
+    });
+
+    ctxPin.addEventListener("click", async () => {
+      contextMenu.classList.remove("open");
+      const pinned = await window.pywebview?.api.toggle_on_top();
+      ctxPinState.textContent = pinned ? "Вкл" : "Выкл";
+      showHud(pinned ? "Поверх всех окон" : "Обычное окно");
+    });
+
+    ctxAuth.addEventListener("click", () => {
+      contextMenu.classList.remove("open");
+      tokenModal.classList.add("open");
+      tokenInput.focus();
+    });
+
+    ctxCopy.addEventListener("click", () => {
+      contextMenu.classList.remove("open");
+      trackTitle.dispatchEvent(new Event("dblclick"));
+    });
+
+    ctxQuit.addEventListener("click", () => {
+      window.pywebview?.api.quit_app();
+    });
+
+    tokenCancel.addEventListener("click", () => tokenModal.classList.remove("open"));
+    tokenSave.addEventListener("click", async () => {
+      const res = await window.pywebview?.api.save_token(tokenInput.value);
+      tokenModal.classList.remove("open");
+      tokenInput.value = "";
+      if (res) showHud(res.message);
+      pollState();
+    });
+  </script>
+</body>
+</html>
