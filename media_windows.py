@@ -4,6 +4,7 @@ import asyncio
 from datetime import datetime, timezone
 import base64
 import threading
+import time
 from typing import Any, Dict, Optional
 
 try:
@@ -150,7 +151,7 @@ class WindowsMediaController:
                         base_pos += elapsed
                 except Exception:
                     pass
-            position = max(0, min(duration if duration > 0 else 10**9, int(base_pos)))
+            position = max(0.0, min(float(duration) if duration > 0 else 1e9, float(base_pos)))
 
         cache_key = f"{artist}::{title}"
         cover = await self._read_thumbnail_b64(props.thumbnail, cache_key)
@@ -162,6 +163,7 @@ class WindowsMediaController:
             "artist": artist,
             "is_playing": is_playing,
             "position": position,
+            "position_ts": time.time(),
             "duration": duration,
             "cover": cover,
         }

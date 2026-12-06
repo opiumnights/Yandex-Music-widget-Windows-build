@@ -1,4 +1,4 @@
-"""Secure Yandex Music token storage (Windows Credential Manager) and Like/Dislike API."""
+"""Secure Yandex Music token storage (Windows Credential Manager) and real Like API."""
 
 from typing import Dict, Optional, Set, Tuple
 
@@ -23,7 +23,7 @@ class YandexMusicService:
     def __init__(self) -> None:
         self._client: Optional["Client"] = None
         self._liked_ids: Set[str] = set()
-        self._track_cache: Dict[str, Optional[str]] = {}
+        self._track_cache: Dict[str, Optional[object]] = {}
         self.init_from_keyring()
 
     def get_saved_token(self) -> Optional[str]:
@@ -34,6 +34,12 @@ class YandexMusicService:
         except Exception:
             return None
 
+    def _init_verified_client(self, token: str) -> "Client":
+        client = Client(token).init()
+        if not client.me or not client.me.account or not client.me.account.uid:
+            raise ValueError("Токен недействителен или сессия не авторизована")
+        return client
+
     def save_token(self, token: str) -> Tuple[bool, str]:
         token = (token or "").strip()
         if not token:
@@ -41,15 +47,17 @@ class YandexMusicService:
         if not HAS_YM:
             return False, "Библиотека yandex-music не установлена"
         try:
-            client = Client(token).init()
+            client = self._init_verified_client(token)
             self._client = client
             self._track_cache.clear()
             self._refresh_likes()
             if HAS_KEYRING:
                 keyring.set_password(KEYRING_SERVICE, KEYRING_USER, token)
-            return True, "Токен сохранён в Windows"
+            login = client.me.account.login or "аккаунт"
+            return True, f"Подключён Яндекс ID: {login}"
         except Exception as exc:
-            return False, f"Ошибка авторизации: {exc}"
+            self._client = None
+            return False, f"Ошибка входа: {exc}"
 
     def clear_token(self) -> None:
         self._client = None
@@ -66,7 +74,7 @@ class YandexMusicService:
         if not token or not HAS_YM:
             return False
         try:
-            self._client = Client(token).init()
+            self._client = self._init_verified_client(token)
             self._refresh_likes()
             return True
         except Exception:
@@ -87,61 +95,52 @@ class YandexMusicService:
         except Exception:
             pass
 
-    def resolve_track_id(self, title: str, artist: str) -> Optional[str]:
+    def resolve_track(self, title: str, artist: str):
         if not self._client or not title:
             return None
         key = f"{artist}::{title}"
         if key in self._track_cache:
             return self._track_cache[key]
-        track_id = None
+        found = None
         try:
             query = f"{artist} {title}".strip()
             search = self._client.search(query, type_="track")
             if search and search.tracks and search.tracks.results:
-                track_id = str(search.tracks.results[0].id)
+                found = search.tracks.results[0]
         except Exception:
-            track_id = None
-        self._track_cache[key] = track_id
-        return track_id
+            found = None
+        self._track_cache[key] = found
+        return found
 
     def get_track_context(self, title: str, artist: str) -> Tuple[bool, str]:
-        """Returns (is_liked, source_label)."""
         if not self._client:
             return False, "Яндекс Музыка"
-        track_id = self.resolve_track_id(title, artist)
-        if not track_id:
+        track = self.resolve_track(title, artist)
+        if not track:
             return False, "Яндекс Музыка"
-        liked = track_id in self._liked_ids
+        liked = str(track.id) in self._liked_ids
         source = "Плейлист · Мне нравится" if liked else "Моя волна / Поток"
         return liked, source
 
     def toggle_like(self, title: str, artist: str) -> Tuple[bool, bool, str]:
         if not self._client:
-            return False, False, "Добавьте токен: правый клик → Токен"
-        track_id = self.resolve_track_id(title, artist)
-        if not track_id:
-            return False, False, "Трек не найден в каталоге"
+            return False, False, "Сначала войдите: правый клик → Войти в Яндекс ID"
+        track = self.resolve_track(title, artist)
+        if not track:
+            return False, False, "Трек не найден в Яндекс Музыке"
+        tid = str(track.id)
         try:
-            if track_id in self._liked_ids:
-                self._client.users_likes_tracks_remove(track_id)
-                self._liked_ids.discard(track_id)
-                return True, False, f"Лайк снят: {title}"
+            if tid in self._liked_ids:
+                res = track.dislike()
+                if res:
+                    self._liked_ids.discard(tid)
+                    return True, False, f"Убрано из «Мне нравится»: {title}"
+                return False, True, "Яндекс не подтвердил снятие лайка"
             else:
-                self._client.users_likes_tracks_add(track_id)
-                self._liked_ids.add(track_id)
-                return True, True, f"Лайк отправлен: {title}"
+                res = track.like()
+                if res:
+                    self._liked_ids.add(tid)
+                    return True, True, f"Добавлено в «Мне нравится»: {title}"
+                return False, False, "Яндекс не подтвердил добавление лайка"
         except Exception as exc:
-            return False, False, f"Ошибка API: {exc}"
-
-    def dislike(self, title: str, artist: str) -> Tuple[bool, str]:
-        if not self._client:
-            return False, "Добавьте токен: правый клик → Токен"
-        track_id = self.resolve_track_id(title, artist)
-        if not track_id:
-            return False, "Трек не найден в каталоге"
-        try:
-            self._client.users_dislikes_tracks_add(track_id)
-            self._liked_ids.discard(track_id)
-            return True, f"Дизлайк «{title}» — переключаю"
-        except Exception as exc:
-            return False, f"Ошибка API: {exc}"
+            return False, tid in self._liked_ids, f"Ошибка API: {exc}"
