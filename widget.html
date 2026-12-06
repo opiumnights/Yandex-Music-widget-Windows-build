@@ -26,8 +26,8 @@
     html, body {
       margin: 0;
       padding: 0;
-      width: 432px;
-      height: 166px;
+      width: 100vw;
+      height: 100vh;
       overflow: hidden;
       background: #0b1017;
       font-family: 'Manrope', 'Segoe UI', sans-serif;
@@ -42,8 +42,8 @@
 
     .widget-shell {
       position: relative;
-      width: 432px;
-      height: 166px;
+      width: 100vw;
+      height: 100vh;
       border-radius: 20px;
       padding: 2px;
       background: linear-gradient(125deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
@@ -61,21 +61,21 @@
       overflow: hidden;
     }
 
-    /* Smooth floating background gradient in the same palette as progress bar */
+    /* Rich floating background gradient in the exact same palette as the progress bar */
     .widget-ambient {
       position: absolute;
-      inset: -10px;
+      inset: -12px;
       background: linear-gradient(125deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
-      background-size: 280% 280%;
-      opacity: 0.22;
+      background-size: 300% 300%;
+      opacity: 0.34;
       pointer-events: none;
-      animation: floatGradient 7s ease infinite;
+      animation: floatGradient 6.5s ease infinite;
     }
 
     .widget-vignette {
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at 80% 20%, transparent 10%, rgba(11, 16, 23, 0.78) 85%);
+      background: radial-gradient(circle at 78% 18%, rgba(11, 16, 23, 0.25) 0%, rgba(11, 16, 23, 0.72) 85%);
       pointer-events: none;
     }
 
@@ -658,13 +658,20 @@
               }
             }
           }
-          const h1 = Math.round((bestHue - 32 + 360) % 360);
-          const h2 = Math.round(bestHue);
-          const h3 = Math.round((bestHue + 42) % 360);
           const root = document.documentElement.style;
-          root.setProperty("--accent-1", `hsl(${h1}, 82%, 68%)`);
-          root.setProperty("--accent-2", `hsl(${h2}, 86%, 64%)`);
-          root.setProperty("--accent-3", `hsl(${h3}, 82%, 66%)`);
+          if (bestScore < 18) {
+            // Black-and-white or muted cover -> keep vibrant signature neon gradient
+            root.setProperty("--accent-1", "#c084fc");
+            root.setProperty("--accent-2", "#f472b6");
+            root.setProperty("--accent-3", "#fb923c");
+          } else {
+            const h1 = Math.round((bestHue - 34 + 360) % 360);
+            const h2 = Math.round(bestHue);
+            const h3 = Math.round((bestHue + 44) % 360);
+            root.setProperty("--accent-1", `hsl(${h1}, 84%, 68%)`);
+            root.setProperty("--accent-2", `hsl(${h2}, 88%, 64%)`);
+            root.setProperty("--accent-3", `hsl(${h3}, 84%, 66%)`);
+          }
         } catch (_) {}
       };
       img.src = src;

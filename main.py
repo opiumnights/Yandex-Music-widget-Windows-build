@@ -1,6 +1,7 @@
 """Desktop Yandex Music Widget for Windows 10/11 (Edge WebView2 + SMTC + WASAPI)."""
 
 import ctypes
+from ctypes import wintypes
 import os
 import sys
 import threading
@@ -13,14 +14,44 @@ from media_windows import WindowsMediaController
 from yandex_api import YandexMusicService
 
 
-WIDGET_W = 432
-WIDGET_H = 166
+WIDGET_W = 440
+WIDGET_H = 182
 
-HWND_TOPMOST = -1
-HWND_NOTOPMOST = -2
 SWP_NOMOVE = 0x0002
 SWP_NOSIZE = 0x0001
 SWP_NOACTIVATE = 0x0010
+
+user32 = ctypes.windll.user32
+gdi32 = ctypes.windll.gdi32
+
+user32.SetWindowPos.argtypes = [
+    wintypes.HWND, wintypes.HWND,
+    ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+    ctypes.c_uint,
+]
+user32.SetWindowPos.restype = wintypes.BOOL
+
+user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+user32.GetWindowRect.restype = wintypes.BOOL
+
+user32.SetWindowRgn.argtypes = [wintypes.HWND, wintypes.HRGN, wintypes.BOOL]
+user32.SetWindowRgn.restype = ctypes.c_int
+
+gdi32.CreateRoundRectRgn.argtypes = [
+    ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int,
+    ctypes.c_int, ctypes.c_int,
+]
+gdi32.CreateRoundRectRgn.restype = wintypes.HRGN
+
+user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+
+user32.IsWindowVisible.argtypes = [wintypes.HWND]
+user32.IsWindowVisible.restype = wintypes.BOOL
+
+WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
+user32.EnumWindows.argtypes = [WNDENUMPROC, wintypes.LPARAM]
+user32.EnumWindows.restype = wintypes.BOOL
 
 
 def resource_path(rel_path: str) -> str:
@@ -28,33 +59,68 @@ def resource_path(rel_path: str) -> str:
     return os.path.join(base, rel_path)
 
 
-def _find_widget_hwnd() -> int:
+def find_own_hwnd() -> int:
+    """Find the top-level visible window belonging to this process (64-bit safe)."""
+    my_pid = os.getpid()
+    found = [0]
+
+    @WNDENUMPROC
+    def _cb(hwnd, lparam):
+        if not user32.IsWindowVisible(hwnd):
+            return True
+        pid = wintypes.DWORD()
+        user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
+        if pid.value == my_pid:
+            rect = wintypes.RECT()
+            if user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+                w = rect.right - rect.left
+                h = rect.bottom - rect.top
+                if w >= 200 and h >= 100:
+                    found[0] = hwnd
+                    return False
+        return True
+
     try:
-        return ctypes.windll.user32.FindWindowW(None, "Яндекс Музыка Виджет")
+        user32.EnumWindows(_cb, 0)
     except Exception:
-        return 0
+        pass
+    return found[0]
 
 
-def apply_rounded_region(hwnd: int, w: int, h: int, radius: int = 20) -> None:
+def apply_rounded_region(hwnd: int) -> None:
+    """Clip window to rounded corners using actual physical DPI dimensions."""
     if not hwnd:
         return
     try:
-        rgn = ctypes.windll.gdi32.CreateRoundRectRgn(0, 0, w + 1, h + 1, radius * 2, radius * 2)
-        ctypes.windll.user32.SetWindowRgn(hwnd, rgn, True)
+        rect = wintypes.RECT()
+        if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+            return
+        phys_w = rect.right - rect.left
+        phys_h = rect.bottom - rect.top
+        scale = phys_w / float(WIDGET_W) if phys_w > 0 else 1.0
+        r = max(16, int(round(20 * scale)))
+        rgn = gdi32.CreateRoundRectRgn(0, 0, phys_w + 1, phys_h + 1, r * 2, r * 2)
+        if rgn:
+            user32.SetWindowRgn(hwnd, rgn, True)
     except Exception:
         pass
 
 
-def set_window_topmost(hwnd: int, on_top: bool) -> None:
+def set_window_topmost(hwnd: int, on_top: bool) -> bool:
+    """Toggle Always-On-Top via 64-bit safe Win32 SetWindowPos."""
     if not hwnd:
-        return
+        return False
     try:
-        flag = HWND_TOPMOST if on_top else HWND_NOTOPMOST
-        ctypes.windll.user32.SetWindowPos(
-            hwnd, flag, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE
+        # HWND_TOPMOST = -1, HWND_NOTOPMOST = -2 (signed pointer values)
+        insert_after = ctypes.c_void_p(-1 if on_top else -2)
+        return bool(
+            user32.SetWindowPos(
+                hwnd, insert_after, 0, 0, 0, 0,
+                SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            )
         )
     except Exception:
-        pass
+        return False
 
 
 class WidgetBridge:
@@ -69,7 +135,7 @@ class WidgetBridge:
         self._cached_state = {
             "connected": False,
             "title": "Яндекс Музыка не играет",
-            "artist": "Запустите трек в приложении на ПК",
+            "artist": "Запустите трек в приложении или браузере",
             "is_playing": False,
             "position": 0,
             "duration": 0,
@@ -165,7 +231,7 @@ class WidgetBridge:
     def toggle_on_top(self):
         self.on_top = not self.on_top
         if not self.hwnd:
-            self.hwnd = _find_widget_hwnd()
+            self.hwnd = find_own_hwnd()
         set_window_topmost(self.hwnd, self.on_top)
         with self._lock:
             self._cached_state["on_top"] = self.on_top
@@ -205,11 +271,14 @@ def start_tray(bridge: WidgetBridge) -> None:
 
 
 def on_window_shown(bridge: WidgetBridge) -> None:
-    time.sleep(0.25)
-    hwnd = _find_widget_hwnd()
-    bridge.hwnd = hwnd
-    apply_rounded_region(hwnd, WIDGET_W, WIDGET_H, radius=20)
-    set_window_topmost(hwnd, bridge.on_top)
+    for _ in range(20):
+        hwnd = find_own_hwnd()
+        if hwnd:
+            bridge.hwnd = hwnd
+            apply_rounded_region(hwnd)
+            set_window_topmost(hwnd, bridge.on_top)
+            break
+        time.sleep(0.15)
 
 
 def main() -> None:
