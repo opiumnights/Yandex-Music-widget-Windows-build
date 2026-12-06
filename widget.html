@@ -48,7 +48,7 @@
       padding: 2px;
       background: linear-gradient(125deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
       background-size: 300% 300%;
-      animation: floatGradient 8s ease infinite;
+      animation: floatGradient 7s ease infinite;
     }
 
     .widget-inner {
@@ -57,17 +57,19 @@
       height: 100%;
       background: var(--card-bg);
       border-radius: 18px;
-      padding: 14px 16px;
+      padding: 18px 20px;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
     }
 
-    /* Rich floating background gradient in the exact same palette as the progress bar */
     .widget-ambient {
       position: absolute;
-      inset: -12px;
+      inset: -16px;
       background: linear-gradient(125deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
       background-size: 300% 300%;
-      opacity: 0.34;
+      opacity: 0.36;
       pointer-events: none;
       animation: floatGradient 6.5s ease infinite;
     }
@@ -75,7 +77,7 @@
     .widget-vignette {
       position: absolute;
       inset: 0;
-      background: radial-gradient(circle at 78% 18%, rgba(11, 16, 23, 0.25) 0%, rgba(11, 16, 23, 0.72) 85%);
+      background: radial-gradient(circle at 80% 15%, rgba(11, 16, 23, 0.18) 0%, rgba(11, 16, 23, 0.72) 85%);
       pointer-events: none;
     }
 
@@ -89,15 +91,15 @@
 
     .cover-wrap {
       position: relative;
-      width: 68px;
-      height: 68px;
+      width: 72px;
+      height: 72px;
       flex-shrink: 0;
       border-radius: 14px;
       overflow: hidden;
       cursor: pointer;
       background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
       transition: transform 0.18s ease;
     }
 
@@ -136,12 +138,12 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 10px;
+      font-size: 10.5px;
       font-weight: 600;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--accent-1);
-      margin-bottom: 3px;
+      margin-bottom: 4px;
     }
 
     .wave-dot {
@@ -164,7 +166,7 @@
 
     .track-title {
       font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
-      font-size: 17.5px;
+      font-size: 18px;
       font-weight: 600;
       line-height: 1.25;
       color: #f8fafc;
@@ -176,7 +178,7 @@
     }
 
     .track-artist {
-      font-size: 12.5px;
+      font-size: 13px;
       color: var(--text-muted);
       margin-top: 3px;
       white-space: nowrap;
@@ -187,7 +189,7 @@
     .progress-section {
       position: relative;
       z-index: 2;
-      margin-top: 12px;
+      margin-top: 8px;
     }
 
     .progress-track {
@@ -195,7 +197,7 @@
       width: 100%;
       height: 5px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.12);
+      background: rgba(255, 255, 255, 0.14);
       cursor: pointer;
       overflow: visible;
       transition: background 0.2s ease;
@@ -208,7 +210,7 @@
     }
 
     .progress-track:hover {
-      background: rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.24);
     }
 
     .progress-fill {
@@ -232,15 +234,15 @@
       height: 9px;
       border-radius: 50%;
       background: #ffffff;
-      box-shadow: 0 0 8px 2px var(--accent-2);
+      box-shadow: 0 0 10px 2px var(--accent-2);
     }
 
     .time-row {
       display: flex;
       justify-content: space-between;
-      font-size: 10px;
-      color: rgba(148, 163, 184, 0.8);
-      margin-top: 4px;
+      font-size: 10.5px;
+      color: rgba(148, 163, 184, 0.85);
+      margin-top: 5px;
       font-variant-numeric: tabular-nums;
     }
 
@@ -250,21 +252,20 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-top: 8px;
       gap: 8px;
     }
 
     .btn-group {
       display: flex;
       align-items: center;
-      gap: 6px;
+      gap: 7px;
     }
 
     .icon-btn {
-      width: 34px;
-      height: 34px;
+      width: 36px;
+      height: 36px;
       border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       background: rgba(255, 255, 255, 0.06);
       color: #e2e8f0;
       display: inline-flex;
@@ -276,22 +277,22 @@
     }
 
     .icon-btn:hover {
-      background: rgba(255, 255, 255, 0.15);
-      border-color: rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.32);
       color: #ffffff;
     }
 
     .play-pill-btn {
-      height: 36px;
-      padding: 0 14px;
+      height: 38px;
+      padding: 0 16px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.25);
       background: linear-gradient(125deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
-      background-size: 250% 250%;
-      animation: floatGradient 6s ease infinite;
+      background-size: 260% 260%;
+      animation: floatGradient 5.5s ease infinite;
       color: #05070b;
       font-weight: 600;
-      font-size: 12px;
+      font-size: 12.5px;
       display: inline-flex;
       align-items: center;
       gap: 6px;
@@ -312,18 +313,18 @@
       display: flex;
       align-items: center;
       gap: 7px;
-      padding: 5px 10px;
+      padding: 6px 11px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.12);
       cursor: ew-resize;
     }
 
     .volume-bar-bg {
-      width: 46px;
+      width: 48px;
       height: 4px;
       border-radius: 999px;
-      background: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.16);
       overflow: hidden;
       cursor: pointer;
     }
@@ -334,7 +335,7 @@
       border-radius: 999px;
       background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
       background-size: 240% 100%;
-      animation: floatGradient 4.5s linear infinite;
+      animation: floatGradient 4.2s linear infinite;
     }
 
     .volume-pct {
@@ -348,8 +349,8 @@
 
     .wheel-hud {
       position: absolute;
-      top: 10px;
-      right: 12px;
+      top: 12px;
+      right: 14px;
       padding: 4px 10px;
       border-radius: 999px;
       background: rgba(5, 8, 13, 0.94);
@@ -369,7 +370,7 @@
 
     .context-menu {
       position: fixed;
-      min-width: 200px;
+      min-width: 205px;
       background: #0d131d;
       border: 1px solid rgba(255, 255, 255, 0.18);
       border-radius: 10px;
@@ -387,7 +388,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 6px 9px;
+      padding: 7px 10px;
       border-radius: 7px;
       border: none;
       background: transparent;
@@ -427,7 +428,7 @@
       background: #0b1017;
       border: 1px solid rgba(255, 255, 255, 0.2);
       border-radius: 14px;
-      padding: 12px;
+      padding: 14px;
     }
 
     .modal-box h4 {
@@ -443,13 +444,13 @@
 
     .modal-box input {
       width: 100%;
-      padding: 7px 10px;
+      padding: 8px 10px;
       border-radius: 8px;
       border: 1px solid rgba(255, 255, 255, 0.18);
       background: rgba(255, 255, 255, 0.06);
       color: #ffffff;
       font-size: 12px;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
       user-select: text;
     }
 
@@ -481,7 +482,7 @@
             <span id="sourceBadgeText">Яндекс Музыка</span>
           </div>
           <div class="track-title" id="trackTitle" title="Двойной клик — скопировать">Яндекс Музыка не играет</div>
-          <div class="track-artist" id="trackArtist">Запустите трек в приложении на ПК</div>
+          <div class="track-artist" id="trackArtist">Запустите трек в приложении или браузере</div>
         </div>
       </div>
 
@@ -660,7 +661,6 @@
           }
           const root = document.documentElement.style;
           if (bestScore < 18) {
-            // Black-and-white or muted cover -> keep vibrant signature neon gradient
             root.setProperty("--accent-1", "#c084fc");
             root.setProperty("--accent-2", "#f472b6");
             root.setProperty("--accent-3", "#fb923c");
@@ -786,8 +786,8 @@
 
     document.getElementById("widgetShell").addEventListener("contextmenu", (e) => {
       e.preventDefault();
-      contextMenu.style.left = Math.min(window.innerWidth - 205, e.clientX) + "px";
-      contextMenu.style.top = Math.min(window.innerHeight - 135, e.clientY) + "px";
+      contextMenu.style.left = Math.min(window.innerWidth - 210, e.clientX) + "px";
+      contextMenu.style.top = Math.min(window.innerHeight - 165, e.clientY) + "px";
       contextMenu.classList.add("open");
     });
 
