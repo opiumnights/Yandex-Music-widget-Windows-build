@@ -12,7 +12,6 @@
       --accent-1: #c084fc;
       --accent-2: #f472b6;
       --accent-3: #fb923c;
-      --glow-rgba: rgba(192, 132, 252, 0.42);
       --card-bg: #0b1017;
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
@@ -40,15 +39,21 @@
       100% { background-position: 0% 50%; }
     }
 
+    /* 8px radius matches Windows 11 native DWM rounded corners pixel-for-pixel — zero black triangles */
     .widget-shell {
       position: relative;
       width: 100vw;
       height: 100vh;
-      border-radius: 20px;
+      border-radius: 8px;
       padding: 2px;
       background: linear-gradient(125deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
       background-size: 300% 300%;
       animation: floatGradient 7s ease infinite;
+      cursor: grab;
+    }
+
+    .widget-shell:active {
+      cursor: grabbing;
     }
 
     .widget-inner {
@@ -56,8 +61,8 @@
       width: 100%;
       height: 100%;
       background: var(--card-bg);
-      border-radius: 18px;
-      padding: 18px 20px;
+      border-radius: 6px;
+      padding: 16px 18px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
@@ -91,10 +96,10 @@
 
     .cover-wrap {
       position: relative;
-      width: 72px;
-      height: 72px;
+      width: 68px;
+      height: 68px;
       flex-shrink: 0;
-      border-radius: 14px;
+      border-radius: 12px;
       overflow: hidden;
       cursor: pointer;
       background: rgba(255, 255, 255, 0.06);
@@ -138,12 +143,12 @@
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      font-size: 10.5px;
+      font-size: 10px;
       font-weight: 600;
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--accent-1);
-      margin-bottom: 4px;
+      margin-bottom: 3px;
     }
 
     .wave-dot {
@@ -166,7 +171,7 @@
 
     .track-title {
       font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
-      font-size: 18px;
+      font-size: 17.5px;
       font-weight: 600;
       line-height: 1.25;
       color: #f8fafc;
@@ -178,9 +183,9 @@
     }
 
     .track-artist {
-      font-size: 13px;
+      font-size: 12.5px;
       color: var(--text-muted);
-      margin-top: 3px;
+      margin-top: 2px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -189,7 +194,6 @@
     .progress-section {
       position: relative;
       z-index: 2;
-      margin-top: 8px;
     }
 
     .progress-track {
@@ -242,7 +246,7 @@
       justify-content: space-between;
       font-size: 10.5px;
       color: rgba(148, 163, 184, 0.85);
-      margin-top: 5px;
+      margin-top: 4px;
       font-variant-numeric: tabular-nums;
     }
 
@@ -283,7 +287,7 @@
     }
 
     .play-pill-btn {
-      height: 38px;
+      height: 36px;
       padding: 0 16px;
       border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, 0.25);
@@ -306,14 +310,14 @@
     .icon-btn.liked {
       color: #fb7185;
       border-color: rgba(251, 113, 133, 0.55);
-      background: rgba(251, 113, 133, 0.18);
+      background: rgba(251, 113, 133, 0.2);
     }
 
     .volume-pill {
       display: flex;
       align-items: center;
-      gap: 7px;
-      padding: 6px 11px;
+      gap: 8px;
+      padding: 6px 12px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.12);
@@ -321,7 +325,7 @@
     }
 
     .volume-bar-bg {
-      width: 48px;
+      width: 56px;
       height: 4px;
       border-radius: 999px;
       background: rgba(255, 255, 255, 0.16);
@@ -349,8 +353,12 @@
 
     .wheel-hud {
       position: absolute;
-      top: 12px;
-      right: 14px;
+      top: 10px;
+      right: 12px;
+      max-width: 280px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
       padding: 4px 10px;
       border-radius: 999px;
       background: rgba(5, 8, 13, 0.94);
@@ -408,62 +416,11 @@
       background: rgba(255, 255, 255, 0.08);
       margin: 4px 6px;
     }
-
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(5, 8, 13, 0.92);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      z-index: 120;
-    }
-
-    .modal-overlay.open {
-      display: flex;
-    }
-
-    .modal-box {
-      width: 390px;
-      background: #0b1017;
-      border: 1px solid rgba(255, 255, 255, 0.2);
-      border-radius: 14px;
-      padding: 14px;
-    }
-
-    .modal-box h4 {
-      margin: 0 0 4px;
-      font-size: 13px;
-    }
-
-    .modal-box p {
-      margin: 0 0 8px;
-      font-size: 11px;
-      color: #94a3b8;
-    }
-
-    .modal-box input {
-      width: 100%;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      background: rgba(255, 255, 255, 0.06);
-      color: #ffffff;
-      font-size: 12px;
-      margin-bottom: 10px;
-      user-select: text;
-    }
-
-    .modal-actions {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-    }
   </style>
 </head>
 <body>
   <div class="widget-shell" id="widgetShell">
-    <div class="widget-inner pywebview-drag-region" id="widgetInner">
+    <div class="widget-inner" id="widgetInner">
       <div class="widget-ambient"></div>
       <div class="widget-vignette"></div>
       <div class="wheel-hud" id="wheelHud">Громкость: 100%</div>
@@ -476,7 +433,7 @@
           </div>
         </div>
 
-        <div class="track-meta pywebview-drag-region">
+        <div class="track-meta">
           <div class="wave-badge">
             <span class="wave-dot paused" id="waveDot"></span>
             <span id="sourceBadgeText">Яндекс Музыка</span>
@@ -517,10 +474,6 @@
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
           </button>
 
-          <button class="icon-btn" id="dislikeBtn" title="Не нравится">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-          </button>
-
           <div class="volume-pill" id="volumePill" title="Крутите колёсико мыши">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
             <div class="volume-bar-bg" id="volumeBarBg">
@@ -543,7 +496,7 @@
       <span id="ctxBrowserState">Вкл</span>
     </button>
     <button class="ctx-item" id="ctxAuth">
-      <span>Токен для лайков...</span>
+      <span id="ctxAuthLabel">Войти в Яндекс ID</span>
     </button>
     <button class="ctx-item" id="ctxCopy">
       <span>Копировать название</span>
@@ -554,24 +507,17 @@
     </button>
   </div>
 
-  <div class="modal-overlay" id="tokenModal">
-    <div class="modal-box">
-      <h4>Авторизация Яндекс Музыки</h4>
-      <p>Вставьте OAuth-токен (сохранится в Windows Credential Manager).</p>
-      <input type="password" id="tokenInput" placeholder="y0_AgAAAA..." />
-      <div class="modal-actions">
-        <button class="icon-btn" id="tokenCancel" style="width:auto;padding:0 12px;font-size:11.5px;">Отмена</button>
-        <button class="play-pill-btn" id="tokenSave" style="height:32px;">Сохранить</button>
-      </div>
-    </div>
-  </div>
-
   <script>
     let currentDuration = 0;
+    let currentPosition = 0;
+    let lastSyncMs = Date.now();
+    let currentIsPlaying = false;
+    let currentTrackKey = "";
     let currentVolume = 100;
     let lastCoverSrc = "";
     let hudTimer = null;
 
+    const widgetShell = document.getElementById("widgetShell");
     const coverBtn = document.getElementById("coverBtn");
     const coverImg = document.getElementById("coverImg");
     const coverOverlayIcon = document.getElementById("coverOverlayIcon");
@@ -589,7 +535,6 @@
     const playBtnLabel = document.getElementById("playBtnLabel");
     const nextBtn = document.getElementById("nextBtn");
     const likeBtn = document.getElementById("likeBtn");
-    const dislikeBtn = document.getElementById("dislikeBtn");
     const volumeBarBg = document.getElementById("volumeBarBg");
     const volumeBarFill = document.getElementById("volumeBarFill");
     const volumePct = document.getElementById("volumePct");
@@ -600,12 +545,9 @@
     const ctxBrowser = document.getElementById("ctxBrowser");
     const ctxBrowserState = document.getElementById("ctxBrowserState");
     const ctxAuth = document.getElementById("ctxAuth");
+    const ctxAuthLabel = document.getElementById("ctxAuthLabel");
     const ctxCopy = document.getElementById("ctxCopy");
     const ctxQuit = document.getElementById("ctxQuit");
-    const tokenModal = document.getElementById("tokenModal");
-    const tokenInput = document.getElementById("tokenInput");
-    const tokenCancel = document.getElementById("tokenCancel");
-    const tokenSave = document.getElementById("tokenSave");
 
     function formatTime(sec) {
       const m = Math.floor(sec / 60);
@@ -617,7 +559,7 @@
       wheelHud.textContent = text;
       wheelHud.classList.add("visible");
       clearTimeout(hudTimer);
-      hudTimer = setTimeout(() => wheelHud.classList.remove("visible"), 1300);
+      hudTimer = setTimeout(() => wheelHud.classList.remove("visible"), 1800);
     }
 
     function rgbToHsl(r, g, b) {
@@ -683,10 +625,17 @@
       trackArtist.textContent = st.artist || "";
       sourceBadgeText.textContent = st.source || "Яндекс Музыка";
       currentDuration = st.duration || 0;
-      const pos = st.position || 0;
-      const pct = currentDuration > 0 ? Math.min(100, (pos / currentDuration) * 100) : 0;
+      currentIsPlaying = Boolean(st.is_playing);
+      const trackKey = `${st.artist || ""}::${st.title || ""}`;
+      const incomingPos = Number(st.position) || 0;
+      if (trackKey !== currentTrackKey || !currentIsPlaying || Math.abs(incomingPos - currentPosition) >= 0.8) {
+        currentTrackKey = trackKey;
+        currentPosition = incomingPos;
+        lastSyncMs = Date.now();
+      }
+      const pct = currentDuration > 0 ? Math.min(100, (currentPosition / currentDuration) * 100) : 0;
       progressFill.style.width = pct + "%";
-      timeCurrent.textContent = formatTime(pos);
+      timeCurrent.textContent = formatTime(currentPosition);
       timeTotal.textContent = formatTime(currentDuration);
 
       if (st.cover && st.cover !== lastCoverSrc) {
@@ -699,7 +648,7 @@
         lastCoverSrc = "";
       }
 
-      if (st.is_playing) {
+      if (currentIsPlaying) {
         waveDot.classList.remove("paused");
         playBtnLabel.textContent = "Пауза";
         playBtnIcon.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
@@ -712,11 +661,16 @@
       }
 
       likeBtn.classList.toggle("liked", Boolean(st.liked));
+      likeBtn.innerHTML = st.liked
+        ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`
+        : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`;
+
       currentVolume = typeof st.volume === "number" ? st.volume : currentVolume;
       volumeBarFill.style.width = currentVolume + "%";
       volumePct.textContent = currentVolume + "%";
       ctxPinState.textContent = st.on_top ? "Вкл" : "Выкл";
       ctxBrowserState.textContent = st.allow_browser ? "Вкл" : "Выкл";
+      ctxAuthLabel.textContent = st.authorized ? "Яндекс ID: подключён" : "Войти в Яндекс ID";
     }
 
     async function pollState() {
@@ -731,6 +685,26 @@
     window.addEventListener("pywebviewready", () => {
       pollState();
       setInterval(pollState, 1000);
+      setInterval(() => {
+        if (currentIsPlaying && currentDuration > 0) {
+          const now = Date.now();
+          const dt = (now - lastSyncMs) / 1000;
+          lastSyncMs = now;
+          currentPosition = Math.min(currentDuration, currentPosition + dt);
+          const pct = Math.min(100, (currentPosition / currentDuration) * 100);
+          progressFill.style.width = pct + "%";
+          timeCurrent.textContent = formatTime(currentPosition);
+        } else {
+          lastSyncMs = Date.now();
+        }
+      }, 250);
+    });
+
+    // Native Win32 drag anywhere on widget background
+    widgetShell.addEventListener("mousedown", (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest("button, .cover-wrap, .progress-track, .volume-pill, .track-title, .context-menu")) return;
+      window.pywebview?.api.start_drag();
     });
 
     playBtn.addEventListener("click", () => window.pywebview?.api.toggle_play());
@@ -746,16 +720,14 @@
       }
     });
 
-    dislikeBtn.addEventListener("click", async () => {
-      const res = await window.pywebview?.api.dislike_track();
-      if (res) showHud(res.message);
-    });
-
     progressTrack.addEventListener("click", (e) => {
       if (!currentDuration) return;
       const rect = progressTrack.getBoundingClientRect();
       const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
-      window.pywebview?.api.seek(Math.floor(ratio * currentDuration));
+      currentPosition = Math.floor(ratio * currentDuration);
+      progressFill.style.width = (ratio * 100) + "%";
+      timeCurrent.textContent = formatTime(currentPosition);
+      window.pywebview?.api.seek(currentPosition);
     });
 
     volumeBarBg.addEventListener("click", async (e) => {
@@ -768,7 +740,7 @@
       showHud(`Громкость: ${currentVolume}%`);
     });
 
-    document.getElementById("widgetShell").addEventListener("wheel", async (e) => {
+    widgetShell.addEventListener("wheel", async (e) => {
       e.preventDefault();
       const delta = e.deltaY < 0 ? 4 : -4;
       currentVolume = Math.min(100, Math.max(0, currentVolume + delta));
@@ -784,7 +756,7 @@
       showHud("Название скопировано");
     });
 
-    document.getElementById("widgetShell").addEventListener("contextmenu", (e) => {
+    widgetShell.addEventListener("contextmenu", (e) => {
       e.preventDefault();
       contextMenu.style.left = Math.min(window.innerWidth - 210, e.clientX) + "px";
       contextMenu.style.top = Math.min(window.innerHeight - 165, e.clientY) + "px";
@@ -809,10 +781,11 @@
       showHud(allowed ? "Браузер: Вкл" : "Только приложение");
     });
 
-    ctxAuth.addEventListener("click", () => {
+    ctxAuth.addEventListener("click", async () => {
       contextMenu.classList.remove("open");
-      tokenModal.classList.add("open");
-      tokenInput.focus();
+      showHud("Открываю вход в Яндекс ID...");
+      const res = await window.pywebview?.api.start_oauth_login();
+      if (res && res.message) showHud(res.message);
     });
 
     ctxCopy.addEventListener("click", () => {
@@ -822,14 +795,6 @@
 
     ctxQuit.addEventListener("click", () => {
       window.pywebview?.api.quit_app();
-    });
-
-    tokenCancel.addEventListener("click", () => tokenModal.classList.remove("open"));
-    tokenSave.addEventListener("click", async () => {
-      const res = await window.pywebview?.api.save_token(tokenInput.value);
-      tokenModal.classList.remove("open");
-      tokenInput.value = "";
-      if (res) showHud(res.message);
     });
   </script>
 </body>

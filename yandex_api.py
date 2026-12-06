@@ -112,14 +112,42 @@ class YandexMusicService:
         self._track_cache[key] = found
         return found
 
+    def _get_active_queue_source(self) -> str:
+        if not self._client:
+            return "Яндекс Музыка"
+        try:
+            queues = self._client.queues_list()
+            if not queues:
+                return "Яндекс Музыка"
+            q = queues[0]
+            ctx = getattr(q, "context", None)
+            if ctx is None and getattr(q, "id", None):
+                full_q = self._client.queue(q.id)
+                ctx = getattr(full_q, "context", None)
+            if not ctx:
+                return "Яндекс Музыка"
+            ctype = (getattr(ctx, "type", "") or "").lower()
+            desc = (getattr(ctx, "description", "") or "").strip()
+            if ctype == "radio":
+                return f"Моя волна · {desc}" if desc and desc.lower() != "моя волна" else "Моя волна"
+            if ctype == "playlist":
+                return f"Плейлист · {desc}" if desc else "Плейлист"
+            if ctype == "artist":
+                return f"Исполнитель · {desc}" if desc else "Исполнитель"
+            if ctype == "album":
+                return f"Альбом · {desc}" if desc else "Альбом"
+            if desc:
+                return desc
+        except Exception:
+            pass
+        return "Яндекс Музыка"
+
     def get_track_context(self, title: str, artist: str) -> Tuple[bool, str]:
         if not self._client:
             return False, "Яндекс Музыка"
         track = self.resolve_track(title, artist)
-        if not track:
-            return False, "Яндекс Музыка"
-        liked = str(track.id) in self._liked_ids
-        source = "Плейлист · Мне нравится" if liked else "Моя волна / Поток"
+        liked = bool(track and str(track.id) in self._liked_ids)
+        source = self._get_active_queue_source()
         return liked, source
 
     def toggle_like(self, title: str, artist: str) -> Tuple[bool, bool, str]:

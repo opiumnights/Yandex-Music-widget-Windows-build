@@ -15,6 +15,7 @@ OutputBaseFilename=YandexMusicWidget_Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+CloseApplications=force
 
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
