@@ -1,0 +1,8 @@
+pywebview>=5.0
+winsdk>=1.0.0b10
+pycaw>=20240210
+comtypes>=1.4.0
+yandex-music>=2.2.0
+keyring>=25.0.0
+pystray>=0.19.5
+Pillow>=10.0.0
