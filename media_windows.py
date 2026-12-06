@@ -24,6 +24,8 @@ except ImportError:
 
 
 YANDEX_PROCESS_NAMES = ("yandexmusic.exe", "yandex music.exe", "яндекс музыка.exe")
+BROWSER_IDS = ("browser", "chrome", "msedge", "firefox", "opera", "vivaldi", "brave")
+BROWSER_PROCESS_NAMES = ("chrome.exe", "msedge.exe", "browser.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "brave.exe")
 
 
 class WindowsMediaController:
@@ -33,6 +35,10 @@ class WindowsMediaController:
         self._thread.start()
         self._last_thumb_key: Optional[str] = None
         self._last_thumb_b64: Optional[str] = None
+        self._manager = None
+        self._com_init = False
+        self.allow_browser: bool = True
+        self._active_is_browser: bool = False
 
     def _run_loop(self) -> None:
         asyncio.set_event_loop(self._loop)
@@ -40,21 +46,46 @@ class WindowsMediaController:
 
     def _run_coro(self, coro):
         fut = asyncio.run_coroutine_threadsafe(coro, self._loop)
-        return fut.result(timeout=3.0)
+        return fut.result(timeout=2.5)
 
-    async def _get_yandex_session(self):
+    async def _get_manager(self):
         if not HAS_WINSDK:
             return None
-        manager = await MediaManager.request_async()
+        if self._manager is None:
+            self._manager = await MediaManager.request_async()
+        return self._manager
+
+    @staticmethod
+    def _is_yandex_app(app_id: str) -> bool:
+        return ("yandex" in app_id and "music" in app_id) or "yandexmusic" in app_id
+
+    @staticmethod
+    def _is_browser_app(app_id: str) -> bool:
+        return any(b in app_id for b in BROWSER_IDS)
+
+    async def _get_target_session(self):
+        manager = await self._get_manager()
+        if manager is None:
+            return None, False
         sessions = manager.get_sessions()
-        fallback = None
+
+        # 1. Always prefer the Yandex Music desktop app
         for s in sessions:
             app_id = (s.source_app_user_model_id or "").lower()
-            if "yandex" in app_id:
-                return s
-            if fallback is None:
-                fallback = s
-        return fallback
+            if not self._is_browser_app(app_id) and self._is_yandex_app(app_id):
+                return s, False
+
+        # 2. Optional browser fallback (ignores live streams like Twitch where duration == 0)
+        if self.allow_browser:
+            for s in sessions:
+                app_id = (s.source_app_user_model_id or "").lower()
+                if self._is_browser_app(app_id):
+                    timeline = s.get_timeline_properties()
+                    dur = int(timeline.end_time.total_seconds()) if timeline else 0
+                    if dur > 0:
+                        return s, True
+
+        return None, False
 
     async def _read_thumbnail_b64(self, thumb_ref, cache_key: str) -> Optional[str]:
         if thumb_ref is None:
@@ -78,12 +109,14 @@ class WindowsMediaController:
             return None
 
     async def _fetch_state_async(self) -> Dict[str, Any]:
-        session = await self._get_yandex_session()
+        session, is_browser = await self._get_target_session()
+        self._active_is_browser = is_browser
         if session is None:
             return {
                 "connected": False,
-                "title": "Яндекс Музыка не запущена",
-                "artist": "Откройте приложение на ПК",
+                "from_browser": False,
+                "title": "Яндекс Музыка не играет",
+                "artist": "Запустите трек в приложении или браузере",
                 "is_playing": False,
                 "position": 0,
                 "duration": 0,
@@ -113,6 +146,7 @@ class WindowsMediaController:
 
         return {
             "connected": True,
+            "from_browser": is_browser,
             "title": title,
             "artist": artist,
             "is_playing": is_playing,
@@ -125,21 +159,24 @@ class WindowsMediaController:
         try:
             state = self._run_coro(self._fetch_state_async())
         except Exception:
+            self._manager = None
             state = {
                 "connected": False,
-                "title": "Ожидание плеера...",
-                "artist": "Яндекс Музыка",
+                "from_browser": False,
+                "title": "Яндекс Музыка не играет",
+                "artist": "Запустите трек в приложении или браузере",
                 "is_playing": False,
                 "position": 0,
                 "duration": 0,
                 "cover": None,
             }
         state["volume"] = self.get_volume()
+        state["allow_browser"] = self.allow_browser
         return state
 
     def toggle_play_pause(self) -> bool:
         async def _act():
-            s = await self._get_yandex_session()
+            s, _ = await self._get_target_session()
             if s:
                 await s.try_toggle_play_pause_async()
                 return True
@@ -152,7 +189,7 @@ class WindowsMediaController:
 
     def next_track(self) -> bool:
         async def _act():
-            s = await self._get_yandex_session()
+            s, _ = await self._get_target_session()
             if s:
                 await s.try_skip_next_async()
                 return True
@@ -165,7 +202,7 @@ class WindowsMediaController:
 
     def prev_track(self) -> bool:
         async def _act():
-            s = await self._get_yandex_session()
+            s, _ = await self._get_target_session()
             if s:
                 await s.try_skip_previous_async()
                 return True
@@ -178,9 +215,8 @@ class WindowsMediaController:
 
     def seek(self, seconds: int) -> bool:
         async def _act():
-            s = await self._get_yandex_session()
+            s, _ = await self._get_target_session()
             if s:
-                # SMTC expects 100-nanosecond ticks
                 await s.try_change_playback_position_async(int(seconds) * 10_000_000)
                 return True
             return False
@@ -190,21 +226,27 @@ class WindowsMediaController:
         except Exception:
             return False
 
-    def _find_yandex_audio_session(self):
+    def _find_audio_session(self):
         if not HAS_PYCAW:
             return None
-        comtypes.CoInitialize()
+        if not self._com_init:
+            try:
+                comtypes.CoInitialize()
+                self._com_init = True
+            except Exception:
+                pass
+        target_names = BROWSER_PROCESS_NAMES if self._active_is_browser else YANDEX_PROCESS_NAMES
         try:
             sessions = AudioUtilities.GetAllSessions()
             for session in sessions:
-                if session.Process and session.Process.name().lower() in YANDEX_PROCESS_NAMES:
+                if session.Process and session.Process.name().lower() in target_names:
                     return session._ctl.QueryInterface(ISimpleAudioVolume)
         except Exception:
             return None
         return None
 
     def get_volume(self) -> int:
-        vol_ctl = self._find_yandex_audio_session()
+        vol_ctl = self._find_audio_session()
         if vol_ctl is None:
             return 100
         try:
@@ -214,7 +256,7 @@ class WindowsMediaController:
 
     def set_volume(self, percent: int) -> int:
         clamped = max(0, min(100, int(percent)))
-        vol_ctl = self._find_yandex_audio_session()
+        vol_ctl = self._find_audio_session()
         if vol_ctl is not None:
             try:
                 vol_ctl.SetMasterVolume(clamped / 100.0, None)
