@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 import base64
 import threading
 import time
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Tuple
 
 try:
     from winsdk.windows.media.control import (
@@ -26,7 +26,7 @@ except ImportError:
 
 
 YANDEX_PROCESS_NAMES = ("yandexmusic.exe", "yandex music.exe", "яндекс музыка.exe")
-BROWSER_IDS = ("browser", "chrome", "msedge", "firefox", "opera", "vivaldi", "brave")
+BROWSER_IDS = ("browser", "chrome", "msedge", "firefox", "opera", "vivaldi", "brave", "308046b0af4a39cb")
 BROWSER_PROCESS_NAMES = ("chrome.exe", "msedge.exe", "browser.exe", "firefox.exe", "opera.exe", "vivaldi.exe", "brave.exe")
 
 
@@ -65,28 +65,63 @@ class WindowsMediaController:
     def _is_browser_app(app_id: str) -> bool:
         return any(b in app_id for b in BROWSER_IDS)
 
-    async def _get_target_session(self):
+    @staticmethod
+    def _is_playing(session) -> bool:
+        if not HAS_WINSDK:
+            return False
+        pb = session.get_playback_info()
+        return bool(pb and pb.playback_status == PlaybackStatus.PLAYING)
+
+    async def _is_valid_browser_music(self, session) -> bool:
+        try:
+            props = await session.try_get_media_properties_async()
+            title = (props.title or "").strip().lower()
+            artist = (props.artist or "").strip().lower()
+            if not title:
+                return False
+            # Filter out Twitch / live streams with no duration and stream-like titles
+            timeline = session.get_timeline_properties()
+            dur = int(timeline.end_time.total_seconds()) if timeline else 0
+            if dur == 0 and (not artist or "twitch" in title or "twitch" in artist or "stream" in title):
+                return False
+            return True
+        except Exception:
+            return False
+
+    async def _get_target_session(self) -> Tuple[Any, bool]:
         manager = await self._get_manager()
         if manager is None:
             return None, False
-        sessions = manager.get_sessions()
+        sessions = list(manager.get_sessions())
 
-        # 1. Always prefer the Yandex Music desktop app
+        yandex_playing = None
+        yandex_paused = None
+        browser_playing = None
+        browser_paused = None
+
         for s in sessions:
             app_id = (s.source_app_user_model_id or "").lower()
+            playing = self._is_playing(s)
             if not self._is_browser_app(app_id) and self._is_yandex_app(app_id):
-                return s, False
+                if playing and yandex_playing is None:
+                    yandex_playing = s
+                elif yandex_paused is None:
+                    yandex_paused = s
+            elif self.allow_browser and self._is_browser_app(app_id):
+                if await self._is_valid_browser_music(s):
+                    if playing and browser_playing is None:
+                        browser_playing = s
+                    elif browser_paused is None:
+                        browser_paused = s
 
-        # 2. Optional browser fallback (ignores live streams like Twitch where duration == 0)
-        if self.allow_browser:
-            for s in sessions:
-                app_id = (s.source_app_user_model_id or "").lower()
-                if self._is_browser_app(app_id):
-                    timeline = s.get_timeline_properties()
-                    dur = int(timeline.end_time.total_seconds()) if timeline else 0
-                    if dur > 0:
-                        return s, True
-
+        if yandex_playing is not None:
+            return yandex_playing, False
+        if browser_playing is not None:
+            return browser_playing, True
+        if yandex_paused is not None:
+            return yandex_paused, False
+        if browser_paused is not None:
+            return browser_paused, True
         return None, False
 
     async def _read_thumbnail_b64(self, thumb_ref, cache_key: str) -> Optional[str]:
@@ -120,7 +155,8 @@ class WindowsMediaController:
                 "title": "Яндекс Музыка не играет",
                 "artist": "Запустите трек в приложении или браузере",
                 "is_playing": False,
-                "position": 0,
+                "position": 0.0,
+                "position_ts": time.time(),
                 "duration": 0,
                 "cover": None,
             }
@@ -137,7 +173,7 @@ class WindowsMediaController:
             else False
         )
 
-        position = 0
+        position = 0.0
         duration = 0
         if timeline:
             base_pos = timeline.position.total_seconds()
@@ -179,7 +215,8 @@ class WindowsMediaController:
                 "title": "Яндекс Музыка не играет",
                 "artist": "Запустите трек в приложении или браузере",
                 "is_playing": False,
-                "position": 0,
+                "position": 0.0,
+                "position_ts": time.time(),
                 "duration": 0,
                 "cover": None,
             }

@@ -2,7 +2,7 @@
 
 from PyInstaller.utils.hooks import collect_all
 
-datas = [('ui', 'ui')]
+datas = [('ui', 'ui'), ('app_icon.png', '.'), ('app_icon.ico', '.')]
 binaries = []
 hiddenimports = [
     'keyring.backends.Windows',
@@ -48,6 +48,7 @@ exe = EXE(
     strip=False,
     upx=True,
     console=False,
+    icon='app_icon.ico',
     disable_windowed_traceback=False,
 )
 

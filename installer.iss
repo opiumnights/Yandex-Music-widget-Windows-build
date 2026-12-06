@@ -15,6 +15,8 @@ OutputBaseFilename=YandexMusicWidget_Setup
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=app_icon.ico
+UninstallDisplayIcon={app}\{#MyAppExeName}
 CloseApplications=force
 
 [Languages]

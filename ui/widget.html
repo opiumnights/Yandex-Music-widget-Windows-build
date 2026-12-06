@@ -39,7 +39,6 @@
       100% { background-position: 0% 50%; }
     }
 
-    /* 8px radius matches Windows 11 native DWM rounded corners pixel-for-pixel — zero black triangles */
     .widget-shell {
       position: relative;
       width: 100vw;
@@ -49,11 +48,7 @@
       background: linear-gradient(125deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
       background-size: 300% 300%;
       animation: floatGradient 7s ease infinite;
-      cursor: grab;
-    }
-
-    .widget-shell:active {
-      cursor: grabbing;
+      cursor: default;
     }
 
     .widget-inner {
@@ -62,11 +57,11 @@
       height: 100%;
       background: var(--card-bg);
       border-radius: 6px;
-      padding: 16px 18px;
+      padding: 6px 18px 16px 18px;
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      justify-content: space-between;
+      gap: 12px;
     }
 
     .widget-ambient {
@@ -86,25 +81,56 @@
       pointer-events: none;
     }
 
+    /* Compact dedicated top drag strip */
+    .drag-bar {
+      position: relative;
+      z-index: 4;
+      width: 100%;
+      height: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      flex-shrink: 0;
+    }
+
+    .drag-bar:active {
+      cursor: grabbing;
+    }
+
+    .drag-pill {
+      width: 38px;
+      height: 3.5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      transition: background 0.18s ease, width 0.18s ease;
+    }
+
+    .drag-bar:hover .drag-pill {
+      width: 52px;
+      background: rgba(255, 255, 255, 0.45);
+    }
+
     .top-row {
       position: relative;
       display: flex;
       align-items: center;
       gap: 14px;
       z-index: 2;
+      flex-shrink: 0;
     }
 
     .cover-wrap {
       position: relative;
-      width: 68px;
-      height: 68px;
+      width: 62px;
+      height: 62px;
       flex-shrink: 0;
-      border-radius: 12px;
+      border-radius: 11px;
       overflow: hidden;
       cursor: pointer;
       background: rgba(255, 255, 255, 0.06);
       border: 1px solid rgba(255, 255, 255, 0.2);
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
       transition: transform 0.18s ease;
     }
 
@@ -148,7 +174,7 @@
       letter-spacing: 0.1em;
       text-transform: uppercase;
       color: var(--accent-1);
-      margin-bottom: 3px;
+      margin-bottom: 2px;
     }
 
     .wave-dot {
@@ -171,9 +197,9 @@
 
     .track-title {
       font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
-      font-size: 17.5px;
+      font-size: 17px;
       font-weight: 600;
-      line-height: 1.25;
+      line-height: 1.22;
       color: #f8fafc;
       white-space: nowrap;
       overflow: hidden;
@@ -194,6 +220,8 @@
     .progress-section {
       position: relative;
       z-index: 2;
+      flex-shrink: 0;
+      margin-top: 2px;
     }
 
     .progress-track {
@@ -225,7 +253,7 @@
       background: linear-gradient(90deg, var(--accent-1), var(--accent-2), var(--accent-3), var(--accent-1));
       background-size: 260% 100%;
       animation: floatGradient 3.4s linear infinite;
-      transition: width 0.25s linear;
+      transition: width 0.22s linear;
     }
 
     .progress-fill::after {
@@ -257,6 +285,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
+      margin-top: auto;
     }
 
     .btn-group {
@@ -276,7 +305,7 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      transition: background 0.18s ease, border-color 0.18s ease;
+      transition: background 0.16s ease, border-color 0.16s ease;
       padding: 0;
     }
 
@@ -353,8 +382,8 @@
 
     .wheel-hud {
       position: absolute;
-      top: 10px;
-      right: 12px;
+      top: 18px;
+      right: 14px;
       max-width: 280px;
       white-space: nowrap;
       overflow: hidden;
@@ -375,47 +404,6 @@
     .wheel-hud.visible {
       opacity: 1;
     }
-
-    .context-menu {
-      position: fixed;
-      min-width: 205px;
-      background: #0d131d;
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      border-radius: 10px;
-      padding: 5px;
-      z-index: 100;
-      display: none;
-    }
-
-    .context-menu.open {
-      display: block;
-    }
-
-    .ctx-item {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 7px 10px;
-      border-radius: 7px;
-      border: none;
-      background: transparent;
-      color: #e2e8f0;
-      font-size: 12px;
-      cursor: pointer;
-      text-align: left;
-    }
-
-    .ctx-item:hover {
-      background: rgba(255, 255, 255, 0.12);
-      color: #ffffff;
-    }
-
-    .ctx-divider {
-      height: 1px;
-      background: rgba(255, 255, 255, 0.08);
-      margin: 4px 6px;
-    }
   </style>
 </head>
 <body>
@@ -424,6 +412,10 @@
       <div class="widget-ambient"></div>
       <div class="widget-vignette"></div>
       <div class="wheel-hud" id="wheelHud">Громкость: 100%</div>
+
+      <div class="drag-bar" id="dragBar" title="Потяните, чтобы переместить виджет">
+        <div class="drag-pill"></div>
+      </div>
 
       <div class="top-row">
         <div class="cover-wrap" id="coverBtn" title="Пауза / Воспроизведение">
@@ -486,38 +478,19 @@
     </div>
   </div>
 
-  <div class="context-menu" id="contextMenu">
-    <button class="ctx-item" id="ctxPin">
-      <span>Поверх всех окон</span>
-      <span id="ctxPinState">Вкл</span>
-    </button>
-    <button class="ctx-item" id="ctxBrowser">
-      <span>Музыка из браузера</span>
-      <span id="ctxBrowserState">Вкл</span>
-    </button>
-    <button class="ctx-item" id="ctxAuth">
-      <span id="ctxAuthLabel">Войти в Яндекс ID</span>
-    </button>
-    <button class="ctx-item" id="ctxCopy">
-      <span>Копировать название</span>
-    </button>
-    <div class="ctx-divider"></div>
-    <button class="ctx-item" id="ctxQuit">
-      <span>Закрыть виджет</span>
-    </button>
-  </div>
-
   <script>
     let currentDuration = 0;
     let currentPosition = 0;
     let lastSyncMs = Date.now();
     let currentIsPlaying = false;
+    let optimisticPlayUntil = 0;
     let currentTrackKey = "";
     let currentVolume = 100;
     let lastCoverSrc = "";
     let hudTimer = null;
 
     const widgetShell = document.getElementById("widgetShell");
+    const dragBar = document.getElementById("dragBar");
     const coverBtn = document.getElementById("coverBtn");
     const coverImg = document.getElementById("coverImg");
     const coverOverlayIcon = document.getElementById("coverOverlayIcon");
@@ -539,15 +512,6 @@
     const volumeBarFill = document.getElementById("volumeBarFill");
     const volumePct = document.getElementById("volumePct");
     const wheelHud = document.getElementById("wheelHud");
-    const contextMenu = document.getElementById("contextMenu");
-    const ctxPin = document.getElementById("ctxPin");
-    const ctxPinState = document.getElementById("ctxPinState");
-    const ctxBrowser = document.getElementById("ctxBrowser");
-    const ctxBrowserState = document.getElementById("ctxBrowserState");
-    const ctxAuth = document.getElementById("ctxAuth");
-    const ctxAuthLabel = document.getElementById("ctxAuthLabel");
-    const ctxCopy = document.getElementById("ctxCopy");
-    const ctxQuit = document.getElementById("ctxQuit");
 
     function formatTime(sec) {
       const m = Math.floor(sec / 60);
@@ -560,6 +524,20 @@
       wheelHud.classList.add("visible");
       clearTimeout(hudTimer);
       hudTimer = setTimeout(() => wheelHud.classList.remove("visible"), 1800);
+    }
+
+    function renderPlayState(playing) {
+      if (playing) {
+        waveDot.classList.remove("paused");
+        playBtnLabel.textContent = "Пауза";
+        playBtnIcon.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
+        coverOverlayIcon.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="white"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`;
+      } else {
+        waveDot.classList.add("paused");
+        playBtnLabel.textContent = "Играть";
+        playBtnIcon.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
+        coverOverlayIcon.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="white"><polygon points="7 5 19 12 7 19 7 5"/></svg>`;
+      }
     }
 
     function rgbToHsl(r, g, b) {
@@ -625,7 +603,12 @@
       trackArtist.textContent = st.artist || "";
       sourceBadgeText.textContent = st.source || "Яндекс Музыка";
       currentDuration = st.duration || 0;
-      currentIsPlaying = Boolean(st.is_playing);
+
+      if (Date.now() >= optimisticPlayUntil) {
+        currentIsPlaying = Boolean(st.is_playing);
+        renderPlayState(currentIsPlaying);
+      }
+
       const trackKey = `${st.artist || ""}::${st.title || ""}`;
       const incomingPos = Number(st.position) || 0;
       if (trackKey !== currentTrackKey || !currentIsPlaying || Math.abs(incomingPos - currentPosition) >= 0.8) {
@@ -648,18 +631,6 @@
         lastCoverSrc = "";
       }
 
-      if (currentIsPlaying) {
-        waveDot.classList.remove("paused");
-        playBtnLabel.textContent = "Пауза";
-        playBtnIcon.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>`;
-        coverOverlayIcon.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="white"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>`;
-      } else {
-        waveDot.classList.add("paused");
-        playBtnLabel.textContent = "Играть";
-        playBtnIcon.innerHTML = `<svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg>`;
-        coverOverlayIcon.innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="white"><polygon points="7 5 19 12 7 19 7 5"/></svg>`;
-      }
-
       likeBtn.classList.toggle("liked", Boolean(st.liked));
       likeBtn.innerHTML = st.liked
         ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>`
@@ -668,9 +639,6 @@
       currentVolume = typeof st.volume === "number" ? st.volume : currentVolume;
       volumeBarFill.style.width = currentVolume + "%";
       volumePct.textContent = currentVolume + "%";
-      ctxPinState.textContent = st.on_top ? "Вкл" : "Выкл";
-      ctxBrowserState.textContent = st.allow_browser ? "Вкл" : "Выкл";
-      ctxAuthLabel.textContent = st.authorized ? "Яндекс ID: подключён" : "Войти в Яндекс ID";
     }
 
     async function pollState() {
@@ -684,7 +652,7 @@
 
     window.addEventListener("pywebviewready", () => {
       pollState();
-      setInterval(pollState, 1000);
+      setInterval(pollState, 600);
       setInterval(() => {
         if (currentIsPlaying && currentDuration > 0) {
           const now = Date.now();
@@ -700,17 +668,32 @@
       }, 250);
     });
 
-    // Native Win32 drag anywhere on widget background
-    widgetShell.addEventListener("mousedown", (e) => {
+    // Dedicated top drag bar ONLY (120fps thread-safe Win32 drag)
+    dragBar.addEventListener("mousedown", (e) => {
       if (e.button !== 0) return;
-      if (e.target.closest("button, .cover-wrap, .progress-track, .volume-pill, .track-title, .context-menu")) return;
+      e.preventDefault();
       window.pywebview?.api.start_drag();
     });
 
-    playBtn.addEventListener("click", () => window.pywebview?.api.toggle_play());
-    coverBtn.addEventListener("click", () => window.pywebview?.api.toggle_play());
-    nextBtn.addEventListener("click", () => window.pywebview?.api.next_track());
-    prevBtn.addEventListener("click", () => window.pywebview?.api.prev_track());
+    // Instant 0ms optimistic Play/Pause toggle
+    function handlePlayPause() {
+      currentIsPlaying = !currentIsPlaying;
+      optimisticPlayUntil = Date.now() + 900;
+      lastSyncMs = Date.now();
+      renderPlayState(currentIsPlaying);
+      window.pywebview?.api.toggle_play();
+    }
+
+    playBtn.addEventListener("click", handlePlayPause);
+    coverBtn.addEventListener("click", handlePlayPause);
+    nextBtn.addEventListener("click", () => {
+      window.pywebview?.api.next_track();
+      setTimeout(pollState, 220);
+    });
+    prevBtn.addEventListener("click", () => {
+      window.pywebview?.api.prev_track();
+      setTimeout(pollState, 220);
+    });
 
     likeBtn.addEventListener("click", async () => {
       const res = await window.pywebview?.api.toggle_like();
@@ -725,6 +708,7 @@
       const rect = progressTrack.getBoundingClientRect();
       const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
       currentPosition = Math.floor(ratio * currentDuration);
+      lastSyncMs = Date.now();
       progressFill.style.width = (ratio * 100) + "%";
       timeCurrent.textContent = formatTime(currentPosition);
       window.pywebview?.api.seek(currentPosition);
@@ -756,45 +740,16 @@
       showHud("Название скопировано");
     });
 
-    widgetShell.addEventListener("contextmenu", (e) => {
+    // Native Windows popup menu at exact cursor position (freely extends outside widget bounds!)
+    widgetShell.addEventListener("contextmenu", async (e) => {
       e.preventDefault();
-      contextMenu.style.left = Math.min(window.innerWidth - 210, e.clientX) + "px";
-      contextMenu.style.top = Math.min(window.innerHeight - 165, e.clientY) + "px";
-      contextMenu.classList.add("open");
-    });
-
-    window.addEventListener("click", (e) => {
-      if (!e.target.closest("#contextMenu")) contextMenu.classList.remove("open");
-    });
-
-    ctxPin.addEventListener("click", async () => {
-      contextMenu.classList.remove("open");
-      const pinned = await window.pywebview?.api.toggle_on_top();
-      ctxPinState.textContent = pinned ? "Вкл" : "Выкл";
-      showHud(pinned ? "Поверх всех окон" : "Обычное окно");
-    });
-
-    ctxBrowser.addEventListener("click", async () => {
-      contextMenu.classList.remove("open");
-      const allowed = await window.pywebview?.api.toggle_browser();
-      ctxBrowserState.textContent = allowed ? "Вкл" : "Выкл";
-      showHud(allowed ? "Браузер: Вкл" : "Только приложение");
-    });
-
-    ctxAuth.addEventListener("click", async () => {
-      contextMenu.classList.remove("open");
-      showHud("Открываю вход в Яндекс ID...");
-      const res = await window.pywebview?.api.start_oauth_login();
-      if (res && res.message) showHud(res.message);
-    });
-
-    ctxCopy.addEventListener("click", () => {
-      contextMenu.classList.remove("open");
-      trackTitle.dispatchEvent(new Event("dblclick"));
-    });
-
-    ctxQuit.addEventListener("click", () => {
-      window.pywebview?.api.quit_app();
+      const res = await window.pywebview?.api.show_context_menu();
+      if (res && res.copy_text) {
+        navigator.clipboard?.writeText(res.copy_text);
+      }
+      if (res && res.message) {
+        showHud(res.message);
+      }
     });
   </script>
 </body>
